@@ -77,7 +77,7 @@ de conexiones HikariCP. Las tablas se generan desde las entidades JPA con Hibern
 
 | Tabla | Columnas principales | Descripción |
 |---|---|---|
-| `medio_pago` | `codigo` (PK), `nombre`, `tasa_comision`, `tasa_retencion` | Medios de pago y sus tarifas. Se cargan al arrancar: Datáfono, Nequi, Pasarela web y Efectivo |
+| `medio_pago` | `codigo` (PK), `nombre`, `tasa_comision`, `tasa_retencion` | Medios de pago y sus tarifas, se cargan al arrancar: Datáfono, Nequi, Pasarela web y Efectivo |
 | `conciliacion` | `id` (PK), `medio_pago_codigo` (FK), `monto_venta`, `monto_abonado`, `comision`, `retencion`, `diferencia_no_explicada`, `estado`, `fecha` | Historial de resultados del motor |
 
 Relación: una conciliación pertenece a un medio de pago (`@ManyToOne`, llave foránea `medio_pago_codigo`).
@@ -97,10 +97,10 @@ Los montos son `DECIMAL(14,2)`.
 Aplicación web progresiva servida por el mismo Spring Boot en `http://localhost:8080`.
 Funciona en celular y en computador, y se puede instalar desde Chrome.
 
-- **Inicio:** resumen en lenguaje claro (porcentaje cobrado, comisiones, retenciones y alertas).
-- **Conciliar:** formulario con explicación paso a paso del resultado.
-- **Historial:** conciliaciones guardadas, con filtros por estado.
-- **Medios:** tarifas de cada medio de pago.
+- **Inicio:** Resumen en lenguaje claro (porcentaje cobrado, comisiones, retenciones y alertas).
+- **Conciliar:** Formulario con explicación paso a paso del resultado.
+- **Historial:** Conciliaciones guardadas, con filtros por estado.
+- **Medios:** Tarifas de cada medio de pago.
 
 Archivos en `src/main/resources/static`: `index.html`, `css/app.css`, `js/app.js`,
 `manifest.json` (datos para instalar la app) y `sw.js` (service worker, guarda la app en caché).
