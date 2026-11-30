@@ -6,8 +6,8 @@ const CACHE = 'nexora-v2';
 const ARCHIVOS = [
     '/',
     '/index.html',
-    '/css/app.css',
-    '/js/app.js',
+    '/css/app.css?v=2',
+    '/js/app.js?v=2',
     '/manifest.json',
     '/icons/logo.svg',
     '/icons/icon-192.png',
