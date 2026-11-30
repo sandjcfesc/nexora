@@ -3,28 +3,54 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#1f5fa8">
+    <meta name="theme-color" content="#0b1f3a">
     <meta name="description" content="Concilia tus ventas con los abonos del banco y entiende cada diferencia.">
     <title>Nexora</title>
     <link rel="manifest" href="/manifest.json">
-    <link rel="icon" href="/icons/icon-192.png">
+    <link rel="icon" href="/icons/logo.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/icons/icon-192.png">
     <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
 
+<!-- Pantalla de bienvenida: se muestra una vez por sesion -->
+<div id="splash" aria-hidden="true">
+    <div class="figuras">
+        <span style="--x:-38vw;--y:-30vh;--r:40deg;--d:0s"></span>
+        <span class="circulo" style="--x:34vw;--y:-26vh;--r:0deg;--d:.1s"></span>
+        <span class="linea" style="--x:-30vw;--y:28vh;--r:-30deg;--d:.2s"></span>
+        <span style="--x:36vw;--y:30vh;--r:-20deg;--d:.15s"></span>
+        <span class="circulo" style="--x:-12vw;--y:-38vh;--r:0deg;--d:.25s"></span>
+        <span class="linea" style="--x:16vw;--y:38vh;--r:60deg;--d:.05s"></span>
+        <span class="circulo" style="--x:-40vw;--y:4vh;--r:0deg;--d:.3s"></span>
+        <span style="--x:42vw;--y:-2vh;--r:15deg;--d:.2s"></span>
+    </div>
+    <div class="splash-centro">
+        <svg class="splash-logo" viewBox="0 0 64 64">
+            <rect width="64" height="64" rx="14" fill="#12305a"/>
+            <path class="trazo" d="M18 46V18l28 28V18" fill="none" stroke="#fff" stroke-width="6"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+            <circle class="punto" cx="46" cy="18" r="5" fill="#14a3a6"/>
+        </svg>
+        <div class="splash-nombre">NEXORA</div>
+        <div class="splash-lema">Conciliacion financiera para pymes</div>
+        <div class="splash-carga"><span></span></div>
+    </div>
+</div>
+
 <header class="barra">
-    <div class="marca">
-        <img src="/icons/icon-192.png" alt="" width="32" height="32">
+    <a class="marca" href="#inicio">
+        <img src="/icons/logo.svg" alt="" width="36" height="36">
         <div>
             <strong>Nexora</strong>
             <span>Conciliacion financiera</span>
         </div>
-    </div>
+    </a>
     <span id="estado-red" class="estado-red" hidden>Sin conexion</span>
 </header>
 
 <nav class="menu" aria-label="Secciones">
+    <div class="menu-titulo">Menu</div>
     <a href="#inicio" data-ruta="inicio">
         <svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
         <span>Inicio</span>
@@ -41,6 +67,7 @@
         <svg viewBox="0 0 24 24"><path d="M3 7h18v10H3zM3 11h18"/></svg>
         <span>Medios</span>
     </a>
+    <div class="menu-pie">Nexora v1.0 · FESC 2026</div>
 </nav>
 
 <main id="vista" tabindex="-1"></main>
