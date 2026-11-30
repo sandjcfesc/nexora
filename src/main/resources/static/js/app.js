@@ -86,7 +86,7 @@ function vistaInicio() {
     const inconsistentes = h.filter(c => c.resultado.estado === 'INCONSISTENTE');
     const sinExplicar = inconsistentes.reduce((t, c) => t + Math.abs(Number(c.resultado.diferenciaNoExplicada)), 0);
     const cuenta = estado => h.filter(c => c.resultado.estado === estado).length;
-    const cobrado = ventas > 0 ? (abonado / ventas * 100).toLocaleString('es-CO', { maximumFractionDigits: 1 }) : '0';
+    const cobrado = ventas > 0 ? abonado / ventas * 100 : 0;
 
     const alerta = inconsistentes.length > 0
         ? `<p class="alerta mala">Hay <strong>${pesos(sinExplicar)}</strong> sin explicacion en ${inconsistentes.length}
@@ -98,7 +98,8 @@ function vistaInicio() {
 
         <div class="tarjeta hero">
             <p>Al banco llego el</p>
-            <p class="grande">${cobrado} % <small>de tus ventas</small></p>
+            <p class="grande"><span class="contador" data-num="${cobrado}" data-tipo="pct">0</span> % <small>de tus ventas</small></p>
+            <div class="progreso"><i data-ancho="${Math.min(cobrado, 100)}"></i></div>
             <p>De ${pesos(ventas)} vendidos llegaron ${pesos(abonado)}. Se descontaron
                ${pesos(comisiones)} en comisiones y ${pesos(retenciones)} en retenciones.</p>
             ${alerta}
@@ -108,22 +109,22 @@ function vistaInicio() {
             </div>
         </div>
 
-        <div class="indicadores">
-            <div class="indicador"><span>Ventas</span><strong>${pesos(ventas)}</strong></div>
-            <div class="indicador c2"><span>Abonado</span><strong>${pesos(abonado)}</strong></div>
-            <div class="indicador c3"><span>Comisiones</span><strong>${pesos(comisiones)}</strong></div>
-            <div class="indicador c4"><span>Retenciones</span><strong>${pesos(retenciones)}</strong></div>
+        <div class="indicadores escalonado">
+            <div class="indicador"><span>Ventas</span><strong class="contador" data-num="${ventas}" data-tipo="pesos">$ 0</strong></div>
+            <div class="indicador c2"><span>Abonado</span><strong class="contador" data-num="${abonado}" data-tipo="pesos">$ 0</strong></div>
+            <div class="indicador c3"><span>Comisiones</span><strong class="contador" data-num="${comisiones}" data-tipo="pesos">$ 0</strong></div>
+            <div class="indicador c4"><span>Retenciones</span><strong class="contador" data-num="${retenciones}" data-tipo="pesos">$ 0</strong></div>
         </div>
 
         <h2>Estado de las conciliaciones</h2>
-        <div class="estados">
-            <div class="estado-caja CONCILIADA"><strong>${cuenta('CONCILIADA')}</strong><span>Conciliadas</span></div>
-            <div class="estado-caja DIFERENCIA_EXPLICADA"><strong>${cuenta('DIFERENCIA_EXPLICADA')}</strong><span>Explicadas</span></div>
-            <div class="estado-caja INCONSISTENTE"><strong>${cuenta('INCONSISTENTE')}</strong><span>Inconsistentes</span></div>
+        <div class="estados escalonado">
+            <div class="estado-caja CONCILIADA"><strong class="contador" data-num="${cuenta('CONCILIADA')}">0</strong><span>Conciliadas</span></div>
+            <div class="estado-caja DIFERENCIA_EXPLICADA"><strong class="contador" data-num="${cuenta('DIFERENCIA_EXPLICADA')}">0</strong><span>Explicadas</span></div>
+            <div class="estado-caja INCONSISTENTE"><strong class="contador" data-num="${cuenta('INCONSISTENTE')}">0</strong><span>Inconsistentes</span></div>
         </div>
 
         <h2>Ultimos movimientos</h2>
-        <div class="lista-movimientos">${h.slice(0, 4).map(tarjetaMovimiento).join('')}</div>`;
+        <div class="lista-movimientos escalonado">${h.slice(0, 4).map(tarjetaMovimiento).join('')}</div>`;
 }
 
 // ---------- Seccion: Conciliar (con explicacion paso a paso) ----------
@@ -140,12 +141,18 @@ function vistaConciliar() {
                     <select id="medio" required>${opciones}</select>
                 </label>
                 <p class="ayuda">Las tarifas del medio se usan para explicar la diferencia.</p>
+                <div class="ejemplos">
+                    <button type="button" class="chip" data-medio="DATAFONO" data-venta="250000" data-abono="241500">Ejemplo: diferencia explicada</button>
+                    <button type="button" class="chip" data-medio="EFECTIVO" data-venta="100000" data-abono="100000">Ejemplo: todo cuadra</button>
+                    <button type="button" class="chip" data-medio="DATAFONO" data-venta="250000" data-abono="239500">Ejemplo: falta dinero</button>
+                </div>
                 <label class="campo"><span>Valor de la venta</span>
                     <div class="prefijo"><input id="venta" type="number" inputmode="decimal" min="0" step="0.01" value="250000" required></div>
                 </label>
                 <label class="campo"><span>Valor que llego al banco</span>
                     <div class="prefijo"><input id="abono" type="number" inputmode="decimal" min="0" step="0.01" value="241500" required></div>
                 </label>
+                <div id="previa" class="previa"></div>
                 <button class="boton form-boton" type="submit">${ICONO.flechas} Conciliar y guardar</button>
                 <div id="error" class="error"></div>
             </form>
@@ -189,8 +196,41 @@ function explicacion(registro) {
         </div>`;
 }
 
+// Calcula en el navegador lo mismo que el motor, solo para mostrar una vista previa.
+// El resultado oficial siempre lo calcula y guarda el backend.
+function actualizarPrevia() {
+    const medio = datos.medios.find(m => m.codigo === document.getElementById('medio').value);
+    const venta = Number(document.getElementById('venta').value) || 0;
+    const abono = Number(document.getElementById('abono').value) || 0;
+    const previa = document.getElementById('previa');
+    if (!medio || venta <= 0) { previa.innerHTML = '<span class="ayuda">Escribe el valor de la venta para ver la vista previa.</span>'; return; }
+
+    const comision = Math.round(venta * medio.tasaComision * 100) / 100;
+    const retencion = Math.round(venta * medio.tasaRetencion * 100) / 100;
+    const esperado = venta - comision - retencion;
+    const diferencia = Math.round((esperado - abono) * 100) / 100;
+    const estado = diferencia !== 0 ? 'INCONSISTENTE' : (comision + retencion === 0 ? 'CONCILIADA' : 'DIFERENCIA_EXPLICADA');
+
+    previa.innerHTML = `
+        <div class="fila"><span>Comision</span><strong>- ${pesos(comision)}</strong></div>
+        <div class="fila"><span>Retencion</span><strong>- ${pesos(retencion)}</strong></div>
+        <div class="fila res"><span>Deberia llegar</span><span>${pesos(esperado)}</span></div>
+        <div class="estado-vivo">Vista previa: ${etiqueta(estado)}</div>`;
+}
+
 function activarConciliar() {
     const form = document.getElementById('form-conciliar');
+
+    ['medio', 'venta', 'abono'].forEach(id =>
+        document.getElementById(id).addEventListener('input', actualizarPrevia));
+    vista.querySelectorAll('.chip').forEach(chip => chip.addEventListener('click', () => {
+        document.getElementById('medio').value = chip.dataset.medio;
+        document.getElementById('venta').value = chip.dataset.venta;
+        document.getElementById('abono').value = chip.dataset.abono;
+        actualizarPrevia();
+    }));
+    actualizarPrevia();
+
     form.addEventListener('submit', async e => {
         e.preventDefault();
         const boton = form.querySelector('button');
@@ -210,8 +250,10 @@ function activarConciliar() {
             datos.historial.unshift(registro);
             document.getElementById('resultado').innerHTML = explicacion(registro);
             document.getElementById('resultado').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            aviso(`Conciliacion #${registro.id} guardada: ${NOMBRE_ESTADO[registro.resultado.estado]}`);
         } catch (err) {
             error.textContent = 'No se pudo conciliar. Revisa los datos o la conexion.';
+            aviso('No se pudo guardar la conciliacion', true);
         } finally {
             boton.disabled = false;
         }
@@ -245,24 +287,60 @@ function tarjetaMovimiento(c) {
 
 function vistaHistorial() {
     const filtros = ['TODOS', 'CONCILIADA', 'DIFERENCIA_EXPLICADA', 'INCONSISTENTE'];
-    const lista = datos.historial.filter(c => filtroActual === 'TODOS' || c.resultado.estado === filtroActual);
 
     return `
         ${encabezado('Registros', 'Historial', `${datos.historial.length} conciliaciones guardadas en la base de datos.`)}
+        <div class="herramientas">
+            <input id="buscar" class="buscar" type="search" placeholder="Buscar por medio de pago o numero">
+            <button id="exportar" class="boton boton-sec boton-mini">Exportar CSV</button>
+        </div>
         <div class="filtros">
             ${filtros.map(f => `<button class="filtro ${f === filtroActual ? 'activo' : ''}" data-filtro="${f}">
                 ${f === 'TODOS' ? 'Todas' : NOMBRE_ESTADO[f]}</button>`).join('')}
         </div>
-        ${lista.length
-            ? `<div class="lista-movimientos">${lista.map(tarjetaMovimiento).join('')}</div>`
-            : '<div class="tarjeta vacio">No hay conciliaciones con este estado.</div>'}`;
+        <div id="lista-historial"></div>`;
+}
+
+function historialFiltrado() {
+    const texto = (document.getElementById('buscar')?.value || '').trim().toLowerCase();
+    return datos.historial.filter(c =>
+        (filtroActual === 'TODOS' || c.resultado.estado === filtroActual) &&
+        (!texto || nombreMedio(c.medioPago).toLowerCase().includes(texto) || String(c.id) === texto.replace('#', '')));
+}
+
+function pintarHistorial() {
+    const lista = historialFiltrado();
+    document.getElementById('lista-historial').innerHTML = lista.length
+        ? `<div class="lista-movimientos escalonado">${lista.map(tarjetaMovimiento).join('')}</div>`
+        : '<div class="tarjeta vacio">No hay conciliaciones que coincidan.</div>';
+    escalonar();
+}
+
+// Descarga el historial filtrado como archivo CSV (se abre en Excel)
+function exportarCsv() {
+    const filas = historialFiltrado();
+    if (!filas.length) { aviso('No hay datos para exportar', true); return; }
+    const encabezados = ['id', 'fecha', 'medio_pago', 'venta', 'abono', 'comision', 'retencion', 'sin_explicar', 'estado'];
+    const lineas = filas.map(c => [c.id, c.fecha, c.medioPago, c.resultado.montoVenta, c.resultado.montoAbonado,
+        c.resultado.comision, c.resultado.retencion, c.resultado.diferenciaNoExplicada, c.resultado.estado].join(';'));
+    const blob = new Blob(['﻿' + [encabezados.join(';'), ...lineas].join('\n')], { type: 'text/csv;charset=utf-8' });
+    const enlace = document.createElement('a');
+    enlace.href = URL.createObjectURL(blob);
+    enlace.download = 'nexora-historial.csv';
+    enlace.click();
+    URL.revokeObjectURL(enlace.href);
+    aviso(`Se exportaron ${filas.length} conciliaciones`);
 }
 
 function activarHistorial() {
     vista.querySelectorAll('.filtro').forEach(b => b.addEventListener('click', () => {
         filtroActual = b.dataset.filtro;
-        mostrar('historial');
+        vista.querySelectorAll('.filtro').forEach(x => x.classList.toggle('activo', x === b));
+        pintarHistorial();
     }));
+    document.getElementById('buscar').addEventListener('input', pintarHistorial);
+    document.getElementById('exportar').addEventListener('click', exportarCsv);
+    pintarHistorial();
 }
 
 // ---------- Seccion: Medios de pago ----------
@@ -272,7 +350,7 @@ function vistaMedios() {
     const maxTasa = Math.max(...datos.medios.map(m => Number(m.tasaComision)), 0.01);
     return `
         ${encabezado('Configuracion', 'Medios de pago', 'Tarifas que cobra cada medio. Con ellas Nexora explica las diferencias.')}
-        <div class="lista-medios">
+        <div class="lista-medios escalonado">
             ${datos.medios.map(m => {
                 const recibe = base - base * m.tasaComision - base * m.tasaRetencion;
                 const ancho = Number(m.tasaComision) / maxTasa * 100;
@@ -311,9 +389,92 @@ function mostrar(ruta) {
     vista.offsetHeight;
     vista.style.animation = '';
     if (seccion.activar) seccion.activar();
+    escalonar();
+    animarContadores();
     document.querySelectorAll('.menu a').forEach(a =>
         a.classList.toggle('activo', a.dataset.ruta === (SECCIONES[ruta] ? ruta : 'inicio')));
 }
+
+// ---------- Animaciones y avisos ----------
+
+// Da a cada tarjeta un retraso distinto para que entren una tras otra
+function escalonar() {
+    vista.querySelectorAll('.escalonado').forEach(grupo =>
+        [...grupo.children].forEach((hijo, i) => hijo.style.setProperty('--i', i)));
+}
+
+// Los numeros suben desde 0 hasta su valor real
+function animarContadores() {
+    const formatos = {
+        pesos: v => pesos(Math.round(v)),
+        pct: v => v.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+        entero: v => Math.round(v).toString()
+    };
+    vista.querySelectorAll('.contador').forEach(el => {
+        const destino = Number(el.dataset.num);
+        const formato = formatos[el.dataset.tipo] || formatos.entero;
+        const inicio = performance.now();
+        const duracion = 900;
+        const paso = ahora => {
+            const t = Math.min((ahora - inicio) / duracion, 1);
+            const suave = 1 - Math.pow(1 - t, 3);
+            el.textContent = formato(destino * suave);
+            if (t < 1) requestAnimationFrame(paso);
+            else el.textContent = el.dataset.tipo === 'pesos' ? pesos(destino) : formato(destino);
+        };
+        requestAnimationFrame(paso);
+    });
+    vista.querySelectorAll('.progreso i').forEach(barra =>
+        requestAnimationFrame(() => barra.style.width = barra.dataset.ancho + '%'));
+}
+
+// Notificacion flotante que desaparece sola
+function aviso(texto, esError = false) {
+    const caja = document.createElement('div');
+    caja.className = 'toast' + (esError ? ' error' : '');
+    caja.innerHTML = `<i></i><span>${esc(texto)}</span>`;
+    document.getElementById('toasts').appendChild(caja);
+    setTimeout(() => {
+        caja.classList.add('sale');
+        setTimeout(() => caja.remove(), 300);
+    }, 3200);
+}
+
+// Efecto de onda al presionar cualquier boton
+document.addEventListener('pointerdown', e => {
+    const boton = e.target.closest('.boton');
+    if (!boton) return;
+    const rect = boton.getBoundingClientRect();
+    const tam = Math.max(rect.width, rect.height);
+    const onda = document.createElement('span');
+    onda.className = 'onda';
+    onda.style.cssText = `width:${tam}px;height:${tam}px;left:${e.clientX - rect.left - tam / 2}px;top:${e.clientY - rect.top - tam / 2}px`;
+    boton.appendChild(onda);
+    setTimeout(() => onda.remove(), 600);
+});
+
+// ---------- Instalar la app (PWA) ----------
+
+// Chrome, Edge y Brave avisan con este evento cuando la app se puede instalar
+let promptInstalacion = null;
+const botonInstalar = document.getElementById('btn-instalar');
+
+window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    promptInstalacion = e;
+    botonInstalar.hidden = false;
+});
+
+botonInstalar.addEventListener('click', async () => {
+    if (!promptInstalacion) return;
+    promptInstalacion.prompt();
+    const { outcome } = await promptInstalacion.userChoice;
+    if (outcome === 'accepted') aviso('Nexora se esta instalando en tu dispositivo');
+    promptInstalacion = null;
+    botonInstalar.hidden = true;
+});
+
+window.addEventListener('appinstalled', () => aviso('Nexora quedo instalada como aplicacion'));
 
 async function navegar() {
     const ruta = location.hash.replace('#', '') || 'inicio';

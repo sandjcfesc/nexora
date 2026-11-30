@@ -9,7 +9,7 @@
     <link rel="manifest" href="/manifest.json">
     <link rel="icon" href="/icons/logo.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/icons/icon-192.png">
-    <link rel="stylesheet" href="/css/app.css?v=2">
+    <link rel="stylesheet" href="/css/app.css?v=3">
 </head>
 <body>
 
@@ -46,8 +46,16 @@
             <span>Conciliacion financiera</span>
         </div>
     </a>
-    <span id="estado-red" class="estado-red" hidden>Sin conexion</span>
+    <div class="barra-derecha">
+        <span id="estado-red" class="estado-red" hidden>Sin conexion</span>
+        <button id="btn-instalar" class="btn-instalar" hidden>
+            <svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+            <span>Instalar app</span>
+        </button>
+    </div>
 </header>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
 
 <nav class="menu" aria-label="Secciones">
     <div class="menu-titulo">Menu</div>
@@ -72,6 +80,6 @@
 
 <main id="vista" tabindex="-1"></main>
 
-<script src="/js/app.js?v=2"></script>
+<script src="/js/app.js?v=3"></script>
 </body>
 </html>

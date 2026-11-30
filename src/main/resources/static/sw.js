@@ -2,12 +2,12 @@
 // Guarda en cache la "carcasa" de la app (HTML, CSS, JS, iconos) para que abra rapido
 // y funcione sin conexion. Los datos (/api) siempre se piden al servidor.
 
-const CACHE = 'nexora-v2';
+const CACHE = 'nexora-v3';
 const ARCHIVOS = [
     '/',
     '/index.html',
-    '/css/app.css?v=2',
-    '/js/app.js?v=2',
+    '/css/app.css?v=3',
+    '/js/app.js?v=3',
     '/manifest.json',
     '/icons/logo.svg',
     '/icons/icon-192.png',
